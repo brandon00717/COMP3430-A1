@@ -104,11 +104,11 @@ int main(int argc, char *argv[]) {
     lseek(inputFile, 4, SEEK_CUR); // cursor now at 0x18 after seek
     // read the entry point to the program, 8 bytes since its only possible to have 64 bit machine type
     read(inputFile, &elfHeader->entryPointAddress, 8); // cursor now at 0x20 after read
-    printf("Entry point address is 0x%016llu.\n", elfHeader->entryPointAddress);
+    printf("Entry point address is 0x%016lu.\n", elfHeader->entryPointAddress);
 
     // read the start of the program header table
     read(inputFile, &elfHeader->programHeaderAddress, 8); // cursor now at 0x28 after read
-    printf("Program header table starts at 0x%016llu.\n", elfHeader->programHeaderAddress);
+    printf("Program header table starts at 0x%016lu.\n", elfHeader->programHeaderAddress);
 
     // read the start of the section header table
     read(inputFile, &elfHeader->sectionHeaderAddress, 8); // cursor now at 0x30 after read
