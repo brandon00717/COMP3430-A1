@@ -57,10 +57,43 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    // process file
-    lseek(inputFile, 0x0, SEEK_SET);
-    read(inputFile, &magicNumber, 4);
-    printf("Magic Number: %x\n", magicNumber);
+    // check magic number
+    lseek(inputFile, 0x0, SEEK_SET); // cursor at 0x00
+    read(inputFile, &magicNumber, 4); // cursor now at 0x04 after read
+    //printf("Magic Number: %x\n", magicNumber);
+
+    // check for machine type compliance
+    read(inputFile, &elfHeader->machineType, 1); // cursor now at 0x05 after read
+    if (elfHeader->machineType == 1) {
+        printf("%d-bit Machine Type is not supported.\n", elfHeader->machineType);
+        exit(EXIT_FAILURE);
+    }
+
+    // read the endianness of the file
+    read(inputFile, &elfHeader->endianness, 1); // cursor now at 0x06 after read
+    if (elfHeader->endianness == 1) {
+        endianness = "Little";
+    } else {
+        endianness = "Big";
+    }
+    printf("Endianness is %s.\n", endianness);
+
+    // skip the ELF Version number
+    lseek(inputFile, 1, SEEK_CUR); // cursor now at 0x07 after seek
+
+    // read OS data
+    read(inputFile, &elfHeader->operatingSystem, 1); // cursor now at 0x08 after read
+    printf("Compiled for: 0x%02X (Operating System)\n", elfHeader->operatingSystem);
+
+    // skip the ABI Version (1-byte) and the padding bytes (7-bytes)
+    lseek(inputFile, 8, SEEK_CUR); // cursor now at 0x010 after seek
+
+    // Read object file type
+    read(inputFile, &elfHeader->objectFileType, 2); // cursor now at 0x12 after read
+    printf("Object file type is 0X%02X.\n", elfHeader->objectFileType);
+
+    // skip the ELF Version (4 bytes)
+    lseek(inputFile, 8, SEEK_CUR); // cursor now at 0x010 after seek
 
     return 0;
 }
