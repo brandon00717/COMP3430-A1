@@ -24,7 +24,11 @@ typedef struct ELF_HEADER
     uint16_t instructionArch;
     uint64_t entryPointAddress;
     uint64_t programHeaderAddress;
-
+    uint16_t programHeaderSize;
+    uint16_t programHeaderEntries;
+    uint16_t sectionHeaderSize;
+    uint16_t sectionHeaderEntries;
+    uint16_t sectionHeaderStringTable;
 }elfHeader;
 
 
