@@ -15,6 +15,8 @@
 #include <sys/file.h>
 #include <unistd.h>
 
+#define MACHINE_MULTIPLIER 32
+
 // Data structure to hold ELF header information
 typedef struct ELF_HEADER
 {
@@ -25,6 +27,7 @@ typedef struct ELF_HEADER
     uint16_t instructionArch;
     uint64_t entryPointAddress;
     uint64_t programHeaderAddress;
+    uint64_t sectionHeaderAddress;
     uint16_t programHeaderSize;
     uint16_t programHeaderEntries;
     uint16_t sectionHeaderSize;
@@ -49,7 +52,7 @@ int main(int argc, char *argv[]) {
 
     }
 
-    // check file
+    // check and process file
     fileName = argv[1];
     int inputFile = open(fileName, O_RDONLY);
     if (inputFile == -1) {
@@ -68,6 +71,7 @@ int main(int argc, char *argv[]) {
         printf("%d-bit Machine Type is not supported.\n", elfHeader->machineType);
         exit(EXIT_FAILURE);
     }
+    printf("Machine type is %d-bit.\n", elfHeader->machineType*MACHINE_MULTIPLIER);
 
     // read the endianness of the file
     read(inputFile, &elfHeader->endianness, 1); // cursor now at 0x06 after read
@@ -92,9 +96,43 @@ int main(int argc, char *argv[]) {
     read(inputFile, &elfHeader->objectFileType, 2); // cursor now at 0x12 after read
     printf("Object file type is 0X%02X.\n", elfHeader->objectFileType);
 
-    // skip the ELF Version (4 bytes)
-    lseek(inputFile, 8, SEEK_CUR); // cursor now at 0x010 after seek
+    // Read instruction architecture
+    read(inputFile, &elfHeader->instructionArch, 2); // cursor now at 0x14 after read
+    printf("Compiled for: 0x%02X (ISA).\n", elfHeader->instructionArch);
 
+    // skip the ELF Version (4 bytes)
+    lseek(inputFile, 4, SEEK_CUR); // cursor now at 0x18 after seek
+    // read the entry point to the program, 8 bytes since its only possible to have 64 bit machine type
+    read(inputFile, &elfHeader->entryPointAddress, 8); // cursor now at 0x20 after read
+    printf("Entry point address is 0x%016llu.\n", elfHeader->entryPointAddress);
+
+    // read the start of the program header table
+    read(inputFile, &elfHeader->programHeaderAddress, 8); // cursor now at 0x28 after read
+    printf("Program header table starts at 0x%016llu.\n", elfHeader->programHeaderAddress);
+
+    // read the start of the section header table
+    read(inputFile, &elfHeader->sectionHeaderAddress, 8); // cursor now at 0x30 after read
+
+    // skip the flags entry (4 bytes) and the ELF header size entry (2 bytes)
+    lseek(inputFile, 6, SEEK_CUR); // cursor now at 0x36 after read
+
+    // read the program header table size
+    read(inputFile, &elfHeader->programHeaderSize, 2); // cursor now at 0x38 after read
+
+    // read the number of entries in the program header table
+    read(inputFile, &elfHeader->programHeaderEntries, 2); // cursor now at 0x3A after read
+    printf("There are %d program headers, each has %d bytes\n", elfHeader->programHeaderEntries, elfHeader->programHeaderSize);
+
+    // read the section header table size
+    read(inputFile, &elfHeader->sectionHeaderSize, 2); // cursor now at 0x3C after read
+
+    // read the number of entries in the section header table
+    read(inputFile, &elfHeader->sectionHeaderEntries, 2); // cursor now at 0x3E after read
+    printf("There are %d section headers, each has %d bytes\n", elfHeader->sectionHeaderEntries, elfHeader->sectionHeaderSize);
+
+    // read the section header table entry that contains the section names
+    read(inputFile, &elfHeader->sectionHeaderStringTable, 2); // cursor now at 0x40 after read which is End of ELF File
+    printf("The section header string table is %d\n", elfHeader->sectionHeaderStringTable);
     return 0;
 }
 
