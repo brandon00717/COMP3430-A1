@@ -12,6 +12,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/file.h>
 #include <unistd.h>
 
 // Data structure to hold ELF header information
@@ -31,4 +32,36 @@ typedef struct ELF_HEADER
     uint16_t sectionHeaderStringTable;
 }elfHeader;
 
+
+// Entry point to program
+int main(int argc, char *argv[]) {
+
+    // Variables for program
+    elfHeader *elfHeader = malloc(sizeof(elfHeader));
+    uint32_t magicNumber = 0;
+    char* endianness;
+    char* fileName;
+
+    //check the argument count to ensure we get a file passed
+    if (argc < 2) {
+        printf("Please ensure a file is passed as input. \n");
+        exit(EXIT_FAILURE);
+
+    }
+
+    // check file
+    fileName = argv[1];
+    int inputFile = open(fileName, O_RDONLY);
+    if (inputFile == -1) {
+        printf("Error opening File.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    // process file
+    lseek(inputFile, 0x0, SEEK_SET);
+    read(inputFile, &magicNumber, 4);
+    printf("Magic Number: %x\n", magicNumber);
+
+    return 0;
+}
 
