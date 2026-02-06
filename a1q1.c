@@ -35,6 +35,12 @@ typedef struct ELF_HEADER
     uint16_t sectionHeaderStringTable;
 }elfHeader;
 
+typedef struct PROGRAM_HEADER{
+    uint64_t segmentType;
+    uint64_t segmentOffset;
+    uint64_t virtualAddress;
+    uint64_t size;
+}programHeader;
 
 // Entry point to program
 int main(int argc, char *argv[]) {
@@ -59,7 +65,7 @@ int main(int argc, char *argv[]) {
         printf("Error opening File.\n");
         exit(EXIT_FAILURE);
     }
-
+    printf("ELF Header:\n");
     // check magic number
     lseek(inputFile, 0x0, SEEK_SET); // cursor at 0x00
     read(inputFile, &magicNumber, 4); // cursor now at 0x04 after read
@@ -133,6 +139,62 @@ int main(int argc, char *argv[]) {
     // read the section header table entry that contains the section names
     read(inputFile, &elfHeader->sectionHeaderStringTable, 2); // cursor now at 0x40 after read which is End of ELF File
     printf("The section header string table is %d\n", elfHeader->sectionHeaderStringTable);
+
+    // Loop through all program headers
+
+    programHeader* programHeaderArray[elfHeader->programHeaderEntries];
+    for (int i = 0; i < elfHeader->programHeaderEntries; i++) {
+        programHeaderArray[i] = malloc(sizeof (programHeader));
+        lseek(inputFile, (off_t)elfHeader->programHeaderAddress + ((off_t)elfHeader->programHeaderSize*i), SEEK_SET);
+        printf("\nProgram header #%d:", i);
+
+
+
+        // 1. Read segment type (4 bytes)
+        read(inputFile, &programHeaderArray[i]->segmentType, 4);
+
+        // 2. Skip p_flags (4 bytes)
+        lseek(inputFile, 4, SEEK_CUR);
+
+        // 3. Read program offset (8 bytes)
+        read(inputFile, &programHeaderArray[i]->segmentOffset, 8);
+
+        // 4. Read program virtual address (8 bytes)
+        read(inputFile, &programHeaderArray[i]->virtualAddress, 8);
+
+        // 5. Skip p_paddr (8 bytes)
+        lseek(inputFile, 8, SEEK_CUR);
+
+        // 6. Read size of segment (8 bytes) - File Size (p_filesz)
+        read(inputFile, &programHeaderArray[i]->size, 8);
+
+        // Print program data
+        printf("\nSegment type 0x%08x\n", programHeaderArray[i]->segmentType);
+        printf("Virtual address of segment 0x%016lu\n", programHeaderArray[i]->virtualAddress);
+        printf("Size in file %lu bytes\n", programHeaderArray[i]->size);
+        printf("First up to 32 bytes starting at file offset 0x%016lu:\n", programHeaderArray[i]->segmentOffset);
+
+        int bytesToRead = (programHeaderArray[i]->size < 32) ? programHeaderArray[i]->size : 32;
+
+        if (bytesToRead > 0) {
+            uint8_t buffer[32];
+
+            // Seek to the actual data using the offset from our struct
+            lseek(inputFile, programHeaderArray[i]->segmentOffset, SEEK_SET);
+            read(inputFile, buffer, bytesToRead);
+
+            for (int j = 0; j < bytesToRead; j++) {
+                printf("%02x ", buffer[j]);
+                // Print newline after 16th byte if we are printing more than 16
+                if ((j + 1) % 16 == 0 && (j + 1) < bytesToRead) {
+                    printf("\n");
+                }
+            }
+            printf("\n");
+        } else {
+            printf("\n");
+        }
+    }
     return 0;
 }
 
