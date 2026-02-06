@@ -25,7 +25,6 @@ void handleSupervisorSignals(int signo) {
     } else if (signo == SIGHUP) {
         reloadConfiguration = 1;
     }
-    // Re-register signal if on an old System V system (good practice with signal())
     signal(signo, handleSupervisorSignals);
 }
 
