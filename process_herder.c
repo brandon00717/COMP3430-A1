@@ -1,3 +1,14 @@
+//-----------------------------------------
+// NAME: Brandon Narine
+// STUDENT NUMBER: 7894367
+// COURSE: COMP 3430, SECTION: A01
+// INSTRUCTOR: Saulo dos Santos
+// ASSIGNMENT: assignment 1, QUESTION: question 2a
+//
+// REMARKS: This program manages processes
+//
+//-----------------------------------------
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -35,7 +46,7 @@ void handleWorkerSignal(int signo) {
     exit(0);
 }
 
-// --- Helper Functions ---
+// Helper Function to read file
 int readConfigFile() {
     FILE *file = fopen(CONFIG_FILENAME, "r");
     if (!file) {
@@ -51,6 +62,7 @@ int readConfigFile() {
     return targetCount;
 }
 
+// just a random task function
 void workerTask() {
     if (signal(SIGINT, handleWorkerSignal) == SIG_ERR) {
         perror("signal error");
@@ -64,6 +76,7 @@ void workerTask() {
     }
 }
 
+// function to adjust workers from config
 void adjustWorkers(int targetCount) {
     if (targetCount != currentWorkerCount) {
         printf("Supervisor: Adjusting worker count to %d.\n", targetCount);
